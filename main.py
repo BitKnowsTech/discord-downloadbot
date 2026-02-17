@@ -32,15 +32,15 @@ async def download(ctx: discord.ApplicationContext):
     if isinstance(ctx.channel, discord.Thread):
         if ctx.channel.parent is not None:
             category = ctx.channel.parent.category
-        else:
-            category = ctx.channel.category
     elif hasattr(ctx.channel, "category") and ctx.channel.category:
         category = ctx.channel.category
 
     category_name = str(category.name) if category else "No Category"
-    print(f"Category name: {category_name}\nCategory Type: {type(category)}")
+    # print(f"Category name: {category_name}\nCategory Type: {type(category)}")
     channel_name = str(ctx.channel.name)
-    print(f"Channel name: {channel_name}")
+    # print(f"Channel name: {channel_name}")
+
+    target_dir = BASE_DIR / category_name / channel_name
 
     count=0
     async for message in ctx.channel.history(limit=None):
@@ -50,8 +50,8 @@ async def download(ctx: discord.ApplicationContext):
         msg_date = message.created_at.strftime("%Y-%m-%d")
         msg_datetime = message.created_at.strftime("%Y-%m-%d_%H-%M-%S")
 
-        target_dir = BASE_DIR / category_name / channel_name / msg_date
-        target_dir.mkdir(parents=True, exist_ok=True)
+        message_dir = target_dir / msg_date
+        message_dir.mkdir(parents=True, exist_ok=True)
 
         for attachment in message.attachments:
             short_rand = str(uuid.uuid4())[:8]
@@ -59,12 +59,12 @@ async def download(ctx: discord.ApplicationContext):
             clean_filename = "".join(c for c in attachment.filename if c not in '<>:"/\\|?*' )
             filename = f"{msg_datetime} - {short_rand} - {clean_filename}"
             
-            file_path = target_dir / filename
+            file_path = message_dir / filename
             print(f"Msg{count} Path: {file_path}")
             await attachment.save(file_path)
             count += 1
 
-    await ctx.followup.send(f"Done. Downloaded {count} files to: `{target_dir.parent.parent}`")
+    await ctx.followup.send(f"Done. Downloaded {count} files to: `downloads/{category_name}/{channel_name}/`")
 
 
 def main():
