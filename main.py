@@ -25,8 +25,6 @@ async def download(ctx: discord.ApplicationContext):
         return
 
     await ctx.defer()
-    
-    target_dir: Path = BASE_DIR
 
     category = None
     if isinstance(ctx.channel, discord.Thread):
@@ -40,7 +38,7 @@ async def download(ctx: discord.ApplicationContext):
     channel_name = str(ctx.channel.name)
     # print(f"Channel name: {channel_name}")
 
-    target_dir = BASE_DIR / category_name / channel_name
+    target_dir = BASE_DIR / sanitize_filename(category_name) / sanitize_filename(channel_name)
 
     count=0
     async for message in ctx.channel.history(limit=None):
@@ -56,7 +54,7 @@ async def download(ctx: discord.ApplicationContext):
         for attachment in message.attachments:
             short_rand = str(uuid.uuid4())[:8]
 
-            clean_filename = "".join(c for c in attachment.filename if c not in '<>:"/\\|?*' )
+            clean_filename = sanitize_filename(attachment.filename)
             filename = f"{msg_datetime} - {short_rand} - {clean_filename}"
             
             file_path = message_dir / filename
@@ -66,6 +64,8 @@ async def download(ctx: discord.ApplicationContext):
 
     await ctx.followup.send(f"Done. Downloaded {count} files to: `downloads/{category_name}/{channel_name}/`")
 
+def sanitize_filename(name: str) -> str:
+    return "".join(c for c in name if c not in '<>:"/\\|?*' )
 
 def main():
     if TOKEN:
